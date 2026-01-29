@@ -60,7 +60,7 @@ export default function Home() {
       const duration = ((performance.now() - startTime) / 1000).toFixed(2);
       toast({
         title: "Success!",
-        description: `File ${activeTab}ed in ${duration}s`,
+        description: `${activeTab === 'encrypt' ? 'Encrypted' : 'Decrypted'} file downloaded successfully.`,
         variant: "default",
         className: "bg-green-500/10 border-green-500/20 text-green-400",
       });

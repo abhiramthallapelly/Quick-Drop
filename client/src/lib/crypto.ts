@@ -61,7 +61,6 @@ export async function encryptFile(file: File, password: string): Promise<Blob> {
   );
   
   // Format: Salt + IV + Encrypted Data
-  // Note: We use .slice().buffer to ensure we get exactly the bytes we want if the view is shifted
   const finalBuffer = concatBuffers(
     salt.slice().buffer, 
     iv.slice().buffer, 
