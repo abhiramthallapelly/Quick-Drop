@@ -9,7 +9,7 @@ const IV_LENGTH = 12;   // 12 bytes
 const ITERATIONS = 100000;
 const KEY_LENGTH = 256; // 256 bits
 
-// Concatenate buffers helper
+// Concatenate buffers helper - safely handle Uint8Arrays
 function concatBuffers(...buffers: ArrayBuffer[]): ArrayBuffer {
   const totalLen = buffers.reduce((acc, b) => acc + b.byteLength, 0);
   const result = new Uint8Array(totalLen);
@@ -61,7 +61,12 @@ export async function encryptFile(file: File, password: string): Promise<Blob> {
   );
   
   // Format: Salt + IV + Encrypted Data
-  const finalBuffer = concatBuffers(salt.buffer, iv.buffer, encryptedContent);
+  // Note: We use .slice().buffer to ensure we get exactly the bytes we want if the view is shifted
+  const finalBuffer = concatBuffers(
+    salt.slice().buffer, 
+    iv.slice().buffer, 
+    encryptedContent
+  );
   
   return new Blob([finalBuffer], { type: "application/octet-stream" });
 }
@@ -70,6 +75,10 @@ export async function decryptFile(file: File, password: string): Promise<Blob> {
   const fileData = await file.arrayBuffer();
   const dataView = new Uint8Array(fileData);
   
+  if (dataView.length < SALT_LENGTH + IV_LENGTH) {
+    throw new Error("File is too small to be a valid encrypted file.");
+  }
+
   // Extract Salt and IV
   const salt = dataView.slice(0, SALT_LENGTH);
   const iv = dataView.slice(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
@@ -86,6 +95,7 @@ export async function decryptFile(file: File, password: string): Promise<Blob> {
     
     return new Blob([decryptedContent]);
   } catch (error) {
+    console.error("Decryption error:", error);
     throw new Error("Decryption failed. Incorrect password or corrupted file.");
   }
 }
